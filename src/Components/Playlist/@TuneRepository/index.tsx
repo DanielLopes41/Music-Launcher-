@@ -1,17 +1,16 @@
 import { api } from "../../../lib/axios";
 import {
+  ConfigButtons,
   IconButtons,
   MainMusicTrack,
   MusicData,
   MusicTrackImage,
   MusicTrackName,
-  ConfigButtons,
 } from "./styles";
-
-import { Trash, Play, Pause, Repeat,  RepeatOnce } from "phosphor-react";
+import { Pause, Play, Repeat, RepeatOnce, Trash } from "phosphor-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProgressBar } from "./ProgressBar";
-import  { useContext,  useState } from "react";
+import { useContext, useState } from "react";
 import { MusicContext } from "../../../Contexts/MusicContext";
 
 interface TuneRepositoryData {
@@ -43,170 +42,124 @@ export function TuneRepository({
 }: TuneRepositoryData) {
   const queryClient = useQueryClient();
   const isActive = activeIndex === index;
-  const {startSong, setStartSong, setLoop, startFirstSong, setStartFirstSong } = useContext(MusicContext)
-  const [loopControl, setLoopControl] = useState(false)
+  const {
+    startSong,
+    setStartSong,
+    setLoop,
+    startFirstSong,
+    setStartFirstSong,
+  } = useContext(MusicContext);
+  const [loopControl, setLoopControl] = useState(false);
 
   async function deleteMusicFromUser() {
     try {
       await api.delete("/music", {
         data: { id },
       });
-      pauseMusic()
-      console.log(index)
+      pauseMusic();
       queryClient.invalidateQueries({ queryKey: ["userMusics"] });
-    } catch (error) {
-      console.log(error);
-    } 
+    } catch {
+      // handled silently if track is already removed
+    }
   }
-   
-   if(startFirstSong === true && index ===0 ){
-    console.log("teste do ref")
-   }
 
   return (
     <MainMusicTrack>
       <MusicData>
-        <MusicTrackImage src={Img} alt="Imagem da capa da musica" />
-        <MusicTrackName>{name}</MusicTrackName>
+        <MusicTrackImage src={Img} alt={`Capa de ${name}`} />
+        <MusicTrackName title={name}>{name}</MusicTrackName>
       </MusicData>
-      <ProgressBar 
-      index={index} 
-      />
-      <ConfigButtons>
-        {index === 0 ?
-     ( startFirstSong ? 
-       <IconButtons
-        onClick={() => {
-          console.log("Pause song whith index zero ")
-        pauseMusic()
-        setStartFirstSong(false)
-      }}
-     >
-      <Pause 
-      size={25} color="#4d4d4d" weight="fill" 
-      style={{
-        transition: 'transform 0.1s ease, color 0.1s ease',
-      }}
-      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-      />
-      </IconButtons>
-     :
-    <IconButtons
-    onClick={() => { 
-      console.log("Start song whith index zero")
-      if (isActive) {
-        playMusic();
-      } 
-      else {
-      playSongAtIndex(0);
-      }
-      setStartFirstSong(true)
-    }}
-   >
-    <Play 
-    size={25} color="#4d4d4d" weight="fill"
-    style={{
-      transition: 'transform 0.1s ease, color 0.1s ease',
-    }}
-    onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-    onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-    />
-  </IconButtons>
-)
-  : 
-  (startSong && isActive ?
-   <IconButtons
-   onClick={() => {
-   pauseMusic(); 
-   setStartSong(false)
-   console.log("pause do startSong ")
-  }}
-  >
-  <Pause 
-  size={25} color="#4d4d4d" weight="fill" 
-   style={{
-    transition: 'transform 0.1s ease, color 0.1s ease',
-  }}
-  onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-  onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-  />
- </IconButtons>
-  :
-     <IconButtons
-     onClick={() => {
-      console.log("start music with non-zero index")
-      console.log(index)
-      if (isActive) {
-      playMusic();
-      } else {
-       handleStartMusicWithIndex(index); //Trecho que estava sendo reponsavel pela alateracao do simbolo da musica com index 0
-      }
-      setStartSong(true)
-     }}
-     >
-     <Play size={25} color="#4d4d4d" weight="fill"
-      style={{
-        transition: 'transform 0.1s ease, color 0.1s ease',
-      }}
-      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-     />
-        </IconButtons>
-    )
-     }
 
-     {
-       loopControl === false   ?
-       <IconButtons onClick={()=> {
-        handleRepeatMusic();
-        setLoopControl(true)
-        console.log("loopControl ativo")
-       }}>
-       <Repeat size={28}
-        color="#4d4d4d" weight="fill"
-        style={{
-          transition: 'transform 0.1s ease, color 0.1s ease',
-        }}
-        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-        />
-     </IconButtons>
-     :
-     <IconButtons onClick={()=> {
-      setLoop(false)
-      setLoopControl(false)
-     }}>
-     <RepeatOnce 
-     size={28} color="#4d4d4d" weight="fill"
-      style={{
-        transition: 'transform 0.1s ease, color 0.1s ease',
-      }}
-      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-     />
-   </IconButtons>
-     }
-        
-      <IconButtons onClick={async () => await deleteMusicFromUser()}>
-       <Trash
-       size={25}
-       weight="fill"
-       style={{
-       transition: 'transform 0.1s ease, color 0.1s ease',
-       color: '#4d4d4d', 
-       cursor: 'pointer',
-     }}
-      onMouseEnter={e => {
-      e.currentTarget.style.transform = 'scale(1.3)';
-      e.currentTarget.style.color = '#8b0000';
-     }}
-     onMouseLeave={e => {
-      e.currentTarget.style.transform = 'scale(1)';
-      e.currentTarget.style.color = '#4d4d4d';
-     }}
-     />
-      </IconButtons>
+      <ProgressBar index={index} />
+
+      <ConfigButtons>
+        {index === 0 ? (
+          startFirstSong ? (
+            <IconButtons
+              type="button"
+              aria-label="Pausar"
+              onClick={() => {
+                pauseMusic();
+                setStartFirstSong(false);
+              }}
+            >
+              <Pause size={22} color="#f97316" weight="fill" />
+            </IconButtons>
+          ) : (
+            <IconButtons
+              type="button"
+              aria-label="Reproduzir"
+              onClick={() => {
+                if (isActive) {
+                  playMusic();
+                } else {
+                  playSongAtIndex(0);
+                }
+                setStartFirstSong(true);
+              }}
+            >
+              <Play size={22} color="#f8fafc" weight="fill" />
+            </IconButtons>
+          )
+        ) : startSong && isActive ? (
+          <IconButtons
+            type="button"
+            aria-label="Pausar"
+            onClick={() => {
+              pauseMusic();
+              setStartSong(false);
+            }}
+          >
+            <Pause size={22} color="#f97316" weight="fill" />
+          </IconButtons>
+        ) : (
+          <IconButtons
+            type="button"
+            aria-label="Reproduzir"
+            onClick={() => {
+              if (isActive) {
+                playMusic();
+              } else {
+                handleStartMusicWithIndex(index);
+              }
+              setStartSong(true);
+            }}
+          >
+            <Play size={22} color="#f8fafc" weight="fill" />
+          </IconButtons>
+        )}
+
+        {loopControl === false ? (
+          <IconButtons
+            type="button"
+            aria-label="Ativar repetição"
+            onClick={() => {
+              handleRepeatMusic();
+              setLoopControl(true);
+            }}
+          >
+            <Repeat size={22} color="#94a3b8" weight="bold" />
+          </IconButtons>
+        ) : (
+          <IconButtons
+            type="button"
+            aria-label="Desativar repetição"
+            onClick={() => {
+              setLoop(false);
+              setLoopControl(false);
+            }}
+          >
+            <RepeatOnce size={22} color="#f97316" weight="fill" />
+          </IconButtons>
+        )}
+
+        <IconButtons
+          type="button"
+          aria-label="Remover música"
+          onClick={deleteMusicFromUser}
+        >
+          <Trash size={20} color="#f87171" weight="fill" />
+        </IconButtons>
       </ConfigButtons>
     </MainMusicTrack>
   );

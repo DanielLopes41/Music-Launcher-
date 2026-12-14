@@ -1,26 +1,23 @@
-import { ReactNode, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
-import { useLocation } from "react-router-dom";
-import Amplitude from "amplitudejs"
+import { ReactNode, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import Amplitude from "amplitudejs";
 
-export function Wrapper({children} : {children : ReactNode }){
-    const jwt = localStorage.getItem('jwt')
-    const navigate = useNavigate()
-    useEffect(()=>{
-      if(!jwt){
-        navigate('/')
-      }
-    }, [jwt])
-    const location = useLocation();
+export function Wrapper({ children }: { children: ReactNode }) {
+  const jwt = localStorage.getItem("jwt");
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-   if(location.pathname !== '/Playlist'){
-    Amplitude.pause()}
-  }, [location]);
+    if (!jwt) {
+      navigate("/");
+    }
+  }, [jwt, navigate]);
 
-    return(
-      <>
-        <main>{children}</main>
-      </>
-    )
+  useEffect(() => {
+    if (location.pathname !== "/Playlist") {
+      Amplitude.pause();
+    }
+  }, [location.pathname]);
+
+  return <>{children}</>;
 }

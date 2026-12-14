@@ -1,23 +1,28 @@
-import {EmptyPlaylistContainer, EmptyPlaylistMessage} from './styles'
-import { IconButtons } from './styles'
-import { PlusCircle } from 'phosphor-react' 
-import { useState } from 'react'
-import { AddMusic } from '../../AddMusic'
+import {
+  EmptyPlaylistContainer,
+  EmptyPlaylistMessage,
+  IconButtons,
+} from "./styles";
+import { MusicNotesPlus } from "phosphor-react";
+import { useState } from "react";
+import { AddMusic } from "../../AddMusic";
 
-export function PlaylistEmptyAlert(){
+export function PlaylistEmptyAlert() {
+  const [isChecked, setIsChecked] = useState(false);
 
-    const [isChecked , setIsChecked] = useState(false)
-
-    return(
-        <div>
-        { isChecked === false ? <EmptyPlaylistContainer>
-        <IconButtons onClick={()=>{setIsChecked(true)}}><PlusCircle size={40} color="#000000" weight="fill"/></IconButtons>
+  return isChecked ? (
+    <AddMusic />
+  ) : (
+    <EmptyPlaylistContainer>
+      <div className="empty-card">
+        <MusicNotesPlus size={56} color="#f97316" weight="duotone" />
         <EmptyPlaylistMessage>
-        Sua Playlist Está Vazia, Que Tal Adicionar Algumas Músicas!
-       </EmptyPlaylistMessage>
-        </EmptyPlaylistContainer> 
-         : <AddMusic/>}
-        </div>
-       
-    )
+          Sua playlist está vazia. Que tal adicionar sua primeira música?
+        </EmptyPlaylistMessage>
+        <IconButtons type="button" onClick={() => setIsChecked(true)}>
+          Adicionar música
+        </IconButtons>
+      </div>
+    </EmptyPlaylistContainer>
+  );
 }

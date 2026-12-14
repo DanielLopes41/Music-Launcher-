@@ -2,142 +2,121 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/axios";
 import { TuneRepository } from "../@TuneRepository";
 import {
+  IconButtons,
+  Icons,
   IconsContainer,
   PlaylistContainer,
+  PlaylistTitle,
   TuneContainer,
-  Icons,
-  IconButtons,
 } from "./styles";
 import {
-  PlusCircle,
-  PlayCircle,
-  ShuffleAngular,
   PauseCircle,
+  PlayCircle,
+  PlusCircle,
+  ShuffleAngular,
 } from "phosphor-react";
 import { Music } from "../../Home/MusicLibrary";
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AddMusic } from "../AddMusic";
 import Sortable from "sortablejs";
 import Amplitude from "amplitudejs";
 import { SoundControll } from "./SoundControl";
 import { MusicContext } from "../../../Contexts/MusicContext";
-import { useContext } from "react";
 
 export function MusicTrack() {
   const { data: Musics = [] } = useQuery<Music[]>({
     queryKey: ["userMusics"],
     queryFn: async () => {
-      const response = await api.get(`/users`);
-      return response.data.Music;
+      const response = await api.get("/users");
+      return response.data.Music ?? [];
     },
   });
 
-  const { setStartSong, loop, setLoop, startFirstSong, setStartFirstSong } = useContext(MusicContext);
-  const ReverseMusic = Musics.slice(0).reverse();
+  const { setStartSong, loop, setLoop, startFirstSong, setStartFirstSong } =
+    useContext(MusicContext);
+  const reverseMusic = useMemo(() => Musics.slice(0).reverse(), [Musics]);
   const [isChecked, setIsChecked] = useState(false);
   const [activeMusicIndex, setActiveMusicIndex] = useState<number | null>(null);
-  const startLoop = useRef(false)
-  const startLoopRef = useRef(loop)
-  const hasInitialized = useRef(false);
-  const listRef = useRef(null);
-  const indexZero = Amplitude.getActiveIndex()
+  const startLoopRef = useRef(loop);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
- function changedMusicSymbol(){
-  if(indexZero === indexZero || indexZero !== 0){
-    setStartSong(false)
-    setStartFirstSong(false)
-    console.log("teste de index")
-  }
-  }
-
-   useEffect(()=>{
-   startLoopRef.current = loop
-   },[loop])
-
-   function handleLoopMusic(){
-      const currentTime = Amplitude.getSongPlayedSeconds();
-      const duration = Amplitude.getSongDuration();
-  
-      const remaining = duration - currentTime;
-      const time = remaining < 2 && remaining > 1.5 
-  
-      if (time && startLoopRef.current && !startLoop.current) {
-        console.log('A música está quase no fim!');
-        Amplitude.playSongAtIndex(Amplitude.getActiveIndex())
-      }
-   }
-
-   function handleCapturePlayMusic(){
-    console.log("Capture initial event ")
-   }
+  const changedMusicSymbol = useCallback(() => {
+    setStartSong(false);
+    setStartFirstSong(false);
+  }, [setStartFirstSong, setStartSong]);
 
   useEffect(() => {
-    if (Musics.length) {
-      const AmplitudePlaylist = ReverseMusic.map((music) => ({
+    startLoopRef.current = loop;
+  }, [loop]);
+
+  useEffect(() => {
+    if (reverseMusic.length) {
+      const amplitudePlaylist = reverseMusic.map((music) => ({
         id: music.id,
         title: music.title,
         thumbnailUrl: music.thumbnailUrl,
         url: music.cloudinaryUrl,
       }));
 
-      Amplitude.init({ 
-        songs: AmplitudePlaylist ,
+      Amplitude.init({
+        songs: amplitudePlaylist,
         continue_next: true,
         callbacks: {
-          ended: () =>{
+          ended: () => {
             changedMusicSymbol();
           },
-          song_change: () =>{
-           changedMusicSymbol()
-          },
-          play: () => {
-            handleCapturePlayMusic()
+          song_change: () => {
+            changedMusicSymbol();
           },
           timeupdate: () => {
-              handleLoopMusic()
-          }
+            const currentTime = Amplitude.getSongPlayedSeconds();
+            const duration = Amplitude.getSongDuration();
+            const remaining = duration - currentTime;
+            if (remaining < 2 && remaining > 1.5 && startLoopRef.current) {
+              Amplitude.playSongAtIndex(Amplitude.getActiveIndex());
+            }
+          },
         },
-       
       });
-      hasInitialized.current = true;
     }
-  }, [Musics]);
-   
+  }, [reverseMusic, changedMusicSymbol]);
+
   const handlePlaySongAtIndexZero = (index: number) => {
     Amplitude.playSongAtIndex(index);
     setActiveMusicIndex(index);
     setStartFirstSong(true);
   };
-  
-  const handleStartMusicWithIndex = (index: number) =>{
+
+  const handleStartMusicWithIndex = (index: number) => {
     Amplitude.playSongAtIndex(index);
     setActiveMusicIndex(index);
-  }
+  };
 
   const playMusicAtIndexZero = () => {
-        Amplitude.play();
-      setStartFirstSong(true);
+    Amplitude.play();
+    setStartFirstSong(true);
   };
 
   const pauseMusicAtIndexZero = () => {
-      Amplitude.pause();
-      setStartFirstSong(false)
+    Amplitude.pause();
+    setStartFirstSong(false);
   };
-  
+
   const playMusic = () => {
-   Amplitude.play() 
-  }
-   
+    Amplitude.play();
+  };
+
   const pauseMusic = () => {
-    Amplitude.pause()
-  }
+    Amplitude.pause();
+  };
 
   const handleRepeat = () => {
     setLoop(true);
   };
 
   const handleRandomizeMusic = () => {
-    const randomIndex = Math.floor(Math.random() * Musics.length);
+    if (!reverseMusic.length) return;
+    const randomIndex = Math.floor(Math.random() * reverseMusic.length);
     handlePlaySongAtIndexZero(randomIndex);
   };
 
@@ -150,83 +129,72 @@ export function MusicTrack() {
     }
   }, []);
 
-
   return isChecked ? (
     <AddMusic />
-   ) : (
-    <PlaylistContainer >
-          <IconsContainer>
-            <SoundControll/>
+  ) : (
+    <PlaylistContainer>
+      <PlaylistTitle>
+        <h1>Minha Playlist</h1>
+        <span>{reverseMusic.length} faixa(s)</span>
+      </PlaylistTitle>
+
+      <IconsContainer>
+        <SoundControll />
         <Icons>
-        { 
-     (startFirstSong ? 
-     <IconButtons
-      onClick={() => {
-          pauseMusic();
-          console.log("Pause song")
-          setStartFirstSong(false)
-      }}
-      >
-      <PauseCircle 
-      size={40} color="#0d0d0d" weight="fill" 
-      style={{
-        transition: 'transform 0.1s ease, color 0.1s ease',
-      }}
-      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-      />
-      </IconButtons>
-     : 
-     <IconButtons
-      onClick={() => {
-        const activeIndex = Amplitude.getActiveIndex();
-        console.log("header button : Start song whith index zero")
-        if (activeIndex ===  0) {
-          playMusic();
-        } else {
-          Amplitude.playSongAtIndex(0);
-        }
-        console.log(Amplitude.getActiveIndex())
-        setStartFirstSong(true);
-      }}
-      >
-      <PlayCircle 
-      size={40} color="#0d0d0d" weight="fill" 
-      style={{
-        transition: 'transform 0.1s ease, color 0.1s ease',
-      }}
-      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-      />
-     </IconButtons>)
-      }
-          
-          <IconButtons onClick={() => setIsChecked(true)}>
-            <PlusCircle 
-            size={40} color="#0d0d0d" weight="fill" 
-            style={{
-              transition: 'transform 0.1s ease, color 0.1s ease',
-            }}
-            onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-            onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-            />
+          {startFirstSong ? (
+            <IconButtons
+              type="button"
+              aria-label="Pausar reprodução"
+              title="Pausar"
+              onClick={() => {
+                pauseMusic();
+                setStartFirstSong(false);
+              }}
+            >
+              <PauseCircle size={40} color="#f97316" weight="fill" />
+            </IconButtons>
+          ) : (
+            <IconButtons
+              type="button"
+              aria-label="Reproduzir playlist"
+              title="Reproduzir"
+              onClick={() => {
+                const activeIndex = Amplitude.getActiveIndex();
+                if (activeIndex === 0) {
+                  playMusic();
+                } else {
+                  Amplitude.playSongAtIndex(0);
+                }
+                setActiveMusicIndex(0);
+                setStartFirstSong(true);
+              }}
+            >
+              <PlayCircle size={40} color="#f97316" weight="fill" />
+            </IconButtons>
+          )}
+
+          <IconButtons
+            type="button"
+            aria-label="Adicionar música"
+            title="Adicionar música"
+            onClick={() => setIsChecked(true)}
+          >
+            <PlusCircle size={36} color="#f8fafc" weight="fill" />
           </IconButtons>
-           
-          <IconButtons onClick={handleRandomizeMusic}>
-            <ShuffleAngular 
-            size={40} color="#0d0d0d" weight="fill" 
-            style={{
-              transition: 'transform 0.1s ease, color 0.1s ease',
-            }}
-            onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-            onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-            />
+
+          <IconButtons
+            type="button"
+            aria-label="Reprodução aleatória"
+            title="Aleatório"
+            onClick={handleRandomizeMusic}
+          >
+            <ShuffleAngular size={32} color="#cbd5e1" weight="bold" />
           </IconButtons>
         </Icons>
       </IconsContainer>
 
       <TuneContainer ref={listRef}>
-        {ReverseMusic.map((music: Music, index: number) => (
+        {reverseMusic.map((music: Music, index: number) => (
           <TuneRepository
             key={music.id}
             id={music.id}
@@ -239,7 +207,7 @@ export function MusicTrack() {
             pauseMusicAtIndex={pauseMusicAtIndexZero}
             playMusic={playMusic}
             pauseMusic={pauseMusic}
-            handleRepeatMusic={() => handleRepeat()}
+            handleRepeatMusic={handleRepeat}
             activeIndex={activeMusicIndex}
           />
         ))}

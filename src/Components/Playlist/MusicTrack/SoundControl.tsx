@@ -1,64 +1,49 @@
-import { useEffect, useState } from 'react';
-import { SpeakerHigh } from 'phosphor-react';
-import { Div } from './Volume';
-import { VolumeSound } from './Volume';
-import Amplitude from 'amplitudejs';
-import { VolumeControllButton } from './styles';
-import { SpeakerSlash } from 'phosphor-react';
+import { useEffect, useState } from "react";
+import { SpeakerHigh, SpeakerSlash } from "phosphor-react";
+import { Div, VolumeSound } from "./Volume";
+import Amplitude from "amplitudejs";
+import { VolumeControllButton } from "./styles";
 
 export function SoundControll() {
-  const [volume, setVolume] = useState(20); 
-  const [isMuted, setIsMuted] = useState(true); 
+  const [volume, setVolume] = useState(50);
+  const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
-    Amplitude.setVolume(volume);
-  }, [volume]);
+    Amplitude.setVolume(isMuted ? 0 : volume);
+  }, [volume, isMuted]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newVolume = parseInt(e.target.value);
+    const newVolume = parseInt(e.target.value, 10);
     setVolume(newVolume);
+    if (newVolume > 0 && isMuted) {
+      setIsMuted(false);
+    }
   };
-  
+
+  const displayVolume = isMuted ? 0 : volume;
+
   return (
     <Div>
-        {isMuted ?
-        <VolumeControllButton
-        onClick={()=>{
-          setIsMuted(!isMuted);
-          Amplitude.setVolume(0);
-        }}
-        >
-        <SpeakerHigh 
-        size={30} color="#0d0d0d" weight="fill" 
-        style={{
-          transition: 'transform 0.1s ease, color 0.1s ease',
-        }}
-        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-        />
-        </VolumeControllButton>
-        : 
-        <VolumeControllButton
-        onClick={()=>{
-          setIsMuted(true);
-          Amplitude.setVolume(volume);
-        }}
-        >
-        <SpeakerSlash 
-        size={30} color="#0d0d0d" weight="fill"
-        style={{
-          transition: 'transform 0.1s ease, color 0.1s ease',
-        }}
-        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.2)'}
-        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
-        </VolumeControllButton>
-        }
-        
+      <VolumeControllButton
+        type="button"
+        onClick={() => setIsMuted((prev) => !prev)}
+        aria-label={isMuted ? "Ativar som" : "Silenciar"}
+        title={isMuted ? "Ativar som" : "Silenciar"}
+      >
+        {isMuted || volume === 0 ? (
+          <SpeakerSlash size={24} color="#94a3b8" weight="fill" />
+        ) : (
+          <SpeakerHigh size={24} color="#f8fafc" weight="fill" />
+        )}
+      </VolumeControllButton>
+
       <VolumeSound
-        value={volume && isMuted ? volume : 0}
+        min={0}
+        max={100}
+        value={displayVolume}
         onChange={handleChange}
         style={{
-          background: `linear-gradient(to right, gray , black)`,
+          background: `linear-gradient(to right, #f97316 ${displayVolume}%, rgba(255,255,255,0.16) ${displayVolume}%)`,
         }}
       />
     </Div>
